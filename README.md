@@ -126,11 +126,17 @@ The GitLab CI pipeline runs two stages: a `build` stage that packages the JAR (s
 ## Running the Project
 
 ```bash
+mvn exec:java
+```
+
+Or build a JAR first and run that:
+
+```bash
 mvn package -DskipTests
 java -jar target/atlas-1.0-SNAPSHOT.jar
 ```
 
-Or run tests with:
+Run the test suite:
 
 ```bash
 mvn verify
