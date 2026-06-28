@@ -1,0 +1,53 @@
+stages:
+  - build
+  - test
+
+default:
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - .m2/repository
+
+variables:
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+build:
+  stage: build
+  script:
+    - mvn $MAVEN_CLI_OPTS -DskipTests package
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - target/*.jar
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+test:
+  stage: test
+  script:
+    - mvn $MAVEN_CLI_OPTS verify
+    - |
+      LINE_RATE=$(grep -oPm1 'line-rate="\K[0-9.]+' target/site/jacoco/jacoco.xml || echo "0")
+      COVERAGE=$(awk -v r="$LINE_RATE" 'BEGIN { printf "%.2f", r * 100 }')
+      echo "Coverage: ${COVERAGE}%"
+  coverage: '/Coverage:\s+([0-9]+\.?[0-9]*)%/'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - target/surefire-reports/*.xml
+      coverage_report:
+        coverage_format: jacoco
+        path: target/site/jacoco/jacoco.xml
+    paths:
+      - target/surefire-reports/
+      - target/site/jacoco/
+      - target/*.jar
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
